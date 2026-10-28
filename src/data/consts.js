@@ -1,15 +1,15 @@
 // ── Greetings ─────────────────────────────────────────────────
 export const GREETINGS = [
-  { text: "Hey", flag: null },
-  { text: "Hola", flag: "🇪🇸" },
-  { text: "Bonjour", flag: "🇫🇷" },
-  { text: "Merhaba", flag: "🇹🇷" },
-  { text: "Hallo", flag: "🇩🇪" },
-  { text: "Ciao", flag: "🇮🇹" },
-  { text: "Olá", flag: "🇧🇷" },
-  { text: "नमस्ते", flag: "🇮🇳" },
-  { text: "سلام", flag: "🇵🇰" },
-  { text: "안녕하세요", flag: "🇰🇷" },
+  { text: "Hey" },
+  { text: "Hola" },
+  { text: "Bonjour" },
+  { text: "Merhaba" },
+  { text: "Hallo" },
+  { text: "Ciao" },
+  { text: "Olá" },
+  { text: "नमस्ते" },
+  { text: "سلام" },
+  { text: "안녕하세요" },
 ];
 
 // ── Nav ──────────────────────────────────────────────────────

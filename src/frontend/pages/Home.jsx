@@ -121,11 +121,6 @@ const Home = () => {
                     className={`greeting-word${leaving ? " leaving" : ""}`}
                   >
                     {greeting.text}
-                    {greeting.flag && (
-                      <span style={{ margin: "0 0.15em" }}>
-                        {greeting.flag}
-                      </span>
-                    )}
                     {","}
                   </span>
                   <span className="greeting-cycle-hint">↻</span>
