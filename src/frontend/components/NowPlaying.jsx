@@ -6,23 +6,28 @@ const NowPlaying = () => {
 
   useEffect(() => {
     const fetchRecentSong = async () => {
-      const apiKey = import.meta.env.VITE_LASTFM_API;
-      const userName = import.meta.env.VITE_LASTFM_USERNAME;
-      if (!apiKey || !userName) return;
+      const userName = import.meta.env.VITE_LISTENBRAINZ_USERNAME;
+      if (!userName) return;
+
+      const base = `https://api.listenbrainz.org/1/user/${encodeURIComponent(userName)}`;
+      const latest = async (path) =>
+        (await (await fetch(`${base}/${path}`)).json()).payload?.listens?.[0];
 
       try {
-        const response = await fetch(
-          `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${userName}&api_key=${apiKey}&format=json`,
-        );
-        const data = await response.json();
-        const trackInfo = data.recenttracks?.track?.[0];
-        if (trackInfo) {
+        // playing-now is empty when idle, so fall back to the last listen.
+        const nowPlaying = await latest("playing-now");
+        const listen = nowPlaying ?? (await latest("listens?count=1"));
+        const track = listen?.track_metadata;
+        if (track) {
+          const map = track.mbid_mapping;
           setSongData({
-            name: trackInfo.name,
-            artist: trackInfo.artist["#text"],
-            image: trackInfo.image?.[1]["#text"],
-            url: trackInfo.url,
-            nowPlaying: trackInfo["@attr"]?.nowplaying === "true",
+            name: track.track_name,
+            artist: track.artist_name,
+            image:
+              map?.caa_id &&
+              `https://coverartarchive.org/release/${map.caa_release_mbid}/${map.caa_id}-250.jpg`,
+            url: `https://listenbrainz.org/user/${encodeURIComponent(userName)}/`,
+            nowPlaying: Boolean(nowPlaying),
           });
         }
       } catch (error) {
