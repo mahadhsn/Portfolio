@@ -1,37 +1,57 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Note } from "./Icons";
 
+// One shared poller for every <NowPlaying /> on the page (the sidebar and the
+// mobile bar both render one). It pauses while the tab is hidden and refreshes
+// as soon as the tab is visible again.
+const POLL_MS = 30_000;
+const listeners = new Set();
+let timer = null;
+let song = (() => {
+  // Show the last known song right away; the endpoint takes ~1s to answer.
+  try {
+    return JSON.parse(localStorage.getItem("nowPlaying"));
+  } catch {
+    return null;
+  }
+})();
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/now-playing");
+    if (res.status !== 200) return;
+    song = await res.json();
+    localStorage.setItem("nowPlaying", JSON.stringify(song));
+    listeners.forEach((notify) => notify());
+  } catch (error) {
+    console.error("Error fetching track:", error);
+  }
+}
+
+function onVisibilityChange() {
+  clearInterval(timer);
+  if (document.hidden) return;
+  refresh();
+  timer = setInterval(refresh, POLL_MS);
+}
+
+function subscribe(notify) {
+  listeners.add(notify);
+  if (listeners.size === 1) {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    onVisibilityChange();
+  }
+  return () => {
+    listeners.delete(notify);
+    if (listeners.size === 0) {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      clearInterval(timer);
+    }
+  };
+}
+
 const NowPlaying = () => {
-  const [songData, setSongData] = useState(null);
-
-  useEffect(() => {
-    const fetchRecentSong = async () => {
-      const apiKey = import.meta.env.VITE_LASTFM_API;
-      const userName = import.meta.env.VITE_LASTFM_USERNAME;
-      if (!apiKey || !userName) return;
-
-      try {
-        const response = await fetch(
-          `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${userName}&api_key=${apiKey}&format=json`,
-        );
-        const data = await response.json();
-        const trackInfo = data.recenttracks?.track?.[0];
-        if (trackInfo) {
-          setSongData({
-            name: trackInfo.name,
-            artist: trackInfo.artist["#text"],
-            image: trackInfo.image?.[1]["#text"],
-            url: trackInfo.url,
-            nowPlaying: trackInfo["@attr"]?.nowplaying === "true",
-          });
-        }
-      } catch (error) {
-        console.error("Error fetching track:", error);
-      }
-    };
-
-    fetchRecentSong();
-  }, []);
+  const songData = useSyncExternalStore(subscribe, () => song);
 
   if (!songData) return null;
 
