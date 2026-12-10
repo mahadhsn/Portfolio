@@ -20,12 +20,22 @@ const NowPlaying = () => {
         const track = listen?.track_metadata;
         if (track) {
           const map = track.mbid_mapping;
+          const spotifyUrl = track.additional_info?.origin_url;
+          // Tracks still playing usually have no Cover Art Archive match yet,
+          // so fall back to Spotify's public oEmbed thumbnail.
+          const image = map?.caa_id
+            ? `https://coverartarchive.org/release/${map.caa_release_mbid}/${map.caa_id}-250.jpg`
+            : spotifyUrl?.startsWith("https://open.spotify.com/") &&
+              (await fetch(
+                `https://open.spotify.com/oembed?url=${encodeURIComponent(spotifyUrl)}`,
+              )
+                .then((r) => r.json())
+                .then((d) => d.thumbnail_url)
+                .catch(() => null));
           setSongData({
             name: track.track_name,
             artist: track.artist_name,
-            image:
-              map?.caa_id &&
-              `https://coverartarchive.org/release/${map.caa_release_mbid}/${map.caa_id}-250.jpg`,
+            image,
             url: `https://listenbrainz.org/user/${encodeURIComponent(userName)}/`,
             nowPlaying: Boolean(nowPlaying),
           });
